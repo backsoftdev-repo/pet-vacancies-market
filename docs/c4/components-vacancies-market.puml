@@ -1,0 +1,32 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title Vacancies Market Service Components\n(stack: docs/architecture-overview.md §1)
+
+Container(vacancies, "Vacancies Market", "PHP, Laravel")
+
+Boundary(vacancies_boundary, "Vacancy Management") {
+    Component(presentation, "Presentation Layer", "Controllers, Requests, Resources", "Handles HTTP requests")
+    Component(application, "Application Layer", "Commands/Queries", "Orchestrates use cases")
+    Component(domain, "Domain Layer", "Entities, Aggregates", "Employer (root), Vacancy, Interviewer, Job, Requirement, Location, Source, Content, PortalCandidate, EntityMapping")
+    Component(infrastructure, "Infrastructure Layer", "Repositories, Mappers, Event publishers", "PostgreSQL, Redis, RabbitMQ")
+
+    Rel(presentation, application, "Calls")
+    Rel(application, domain, "Uses")
+    Rel(application, infrastructure, "Saves / publishes")
+}
+
+ContainerDb(postgres, "PostgreSQL", "Vacancies DB")
+Container(rabbitmq, "RabbitMQ", "Events")
+Container(redis, "Redis", "Cache")
+
+System_Ext(parsing, "Parsing service", "Portal records, Portal registry, AI similarity (REST + events)")
+System_Ext(frontend, "Frontend", "REST consumer")
+
+Rel(vacancies, postgres, "Reads / writes")
+Rel(vacancies, rabbitmq, "Publishes and consumes")
+Rel(vacancies, redis, "Caches")
+Rel(vacancies, parsing, "Queries, commands, subscribes")
+Rel(frontend, vacancies, "Reads the catalogue")
+
+@enduml
