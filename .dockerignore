@@ -1,0 +1,15 @@
+.git
+.idea
+.vscode
+.fresh-check
+.docker-tmp
+.env
+.env.*
+vendor
+node_modules
+storage/logs/*
+bootstrap/cache/*
+.github
+docs
+.ai-agent
+*.md
