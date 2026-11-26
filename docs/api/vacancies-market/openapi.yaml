@@ -1,0 +1,529 @@
+openapi: 3.2.1
+info:
+  title: Vacancies Market Service API
+  summary: Vacancy catalogue read API
+  description: 'Read API for the vacancy catalogue: vacancy search and details.'
+  version: 1.0.0
+servers:
+  - url: http://localhost:8001/api/v1
+    name: Local
+    description: Docker Compose stack of the service (host port 8001)
+tags:
+  - name: vacancies
+    summary: Vacancies
+    description: Searching and reading vacancies.
+    kind: nav
+  - name: jobs
+    summary: Jobs
+    description: Reading the job catalogue.
+    kind: nav
+  - name: locations
+    summary: Locations
+    description: Country, region and city vocabulary.
+    kind: nav
+  - name: health
+    summary: Health
+    description: Liveness probe of the service.
+    kind: nav
+security:
+  - BearerAuth: []
+paths:
+  /health:
+    get:
+      operationId: healthCheck
+      summary: Liveness probe
+      description: Returns `ok` when the service can answer requests.
+      tags: [health]
+      security: []
+      responses:
+        '200':
+          description: Service is alive
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /vacancies:
+    query:
+      operationId: getVacanciesByJobIds
+      summary: Get vacancies by JobIds
+      description: Search vacancies with filtering and pagination; criteria are
+        sent in the request body.
+      tags: [vacancies]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [job_id]
+              properties:
+                job_id:
+                  type: string
+                  description: Id of the job the vacancy is assigned to
+                employer_ids:
+                  type: array
+                  items:
+                    type: string
+                  description: Filter by employers
+                location_ids:
+                  type: array
+                  items:
+                    type: integer
+                  description: Filter by researcher Location ids
+                min_salary:
+                  type: integer
+                  description: Minimum salary (USD)
+                max_salary:
+                  type: integer
+                  description: Maximum salary (USD)
+                status:
+                  type: string
+                  enum: [open, closed]
+                  description: Vacancy status
+                workplaces:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Workplace'
+                  description: Filter by workplace
+                employment_types:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/EmploymentType'
+                  description: Filter by employment type
+                posted_from:
+                  type: string
+                  format: date-time
+                  description: Earliest Source.posted_at (inclusive)
+                posted_to:
+                  type: string
+                  format: date-time
+                  description: Latest Source.posted_at (inclusive)
+                per_page:
+                  type: integer
+                  maximum: 100
+                  default: 20
+                  description: Number of records per page
+                page:
+                  type: integer
+                  default: 1
+                  description: Page number
+            example:
+              job_id: 8362d07c-1249-42b2-aa14-bf94a4d335f0
+              status: open
+              workplaces: [remote, hybrid]
+              employment_types: [full-time]
+              per_page: 20
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/VacancyPreview'
+                  meta:
+                    type: object
+                    required: [current_page, per_page, total, last_page]
+                    properties:
+                      current_page:
+                        type: integer
+                      per_page:
+                        type: integer
+                      total:
+                        type: integer
+                      last_page:
+                        type: integer
+              example:
+                data:
+                  - id: 051c2d07-84f4-4f79-82e9-24a2247265f3
+                    title: Senior PHP Engineer
+                    employer:
+                      employer_id: a6921330-6d08-4770-945c-6da36ea59b32
+                      employer_title: Acme Corp
+                    min_salary: 3000
+                    max_salary: 5000
+                    researcher_location_ids: [804, 250]
+                    employment_types: [full-time, contract]
+                    workplaces: [remote, hybrid]
+                    status: open
+                meta:
+                  current_page: 1
+                  per_page: 20
+                  total: 1
+                  last_page: 1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /vacancy/{id}:
+    get:
+      operationId: getVacancyDetails
+      summary: Get vacancy details
+      tags: [vacancies]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Detailed vacancy information
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Vacancy'
+              example:
+                data:
+                  id: aecccfc0-8b7a-4737-b02a-3f8b6e2cc334
+                  title: Senior PHP Engineer
+                  employer:
+                    employer_id: 51a8ed4a-c1b9-4f61-a5fa-668ae52155d9
+                    employer_title: Acme Corp
+                  min_salary: 3000
+                  max_salary: 5000
+                  researcher_location_ids: [804]
+                  employment_types: [full-time]
+                  workplaces: [remote]
+                  status: open
+                  requirements:
+                    - id: bb5c8d37-fb1a-4f36-9540-44d7839f91fb
+                      title: PHP 8
+                    - id: 7b7e8a75-47b3-4212-af7c-b5ca6840ac49
+                      title: PostgreSQL
+                  interviewers: []
+                  vacancy_sources:
+                    - id: 990f20cf-3402-448c-8b98-dea9e700fb48
+                      external_url: https://example.com/vacancy/1
+                      title: Senior PHP Engineer
+                      posted_at: '2026-01-15T10:00:00+00:00'
+                      contents: []
+                  closed_at: null
+                  created_at: '2026-01-15T10:00:00+00:00'
+                  updated_at: '2026-01-15T10:00:00+00:00'
+                  version: 1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /jobs:
+    query:
+      operationId: getJobsByListIds
+      summary: Get jobs by list ids
+      description: Returns the job catalogue collection filtered by the given
+        job ids.
+      tags: [jobs]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [job_ids]
+              properties:
+                job_ids:
+                  type: array
+                  items:
+                    type: string
+                  description: Ids of the jobs to return
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Job'
+                  meta:
+                    type: object
+                    required: [current_page, per_page, total, last_page]
+                    properties:
+                      current_page:
+                        type: integer
+                      per_page:
+                        type: integer
+                      total:
+                        type: integer
+                      last_page:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /locations:
+    get:
+      operationId: listLocations
+      summary: List locations
+      description: Location dictionary for employer and researcher location ids.
+      tags: [locations]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Location'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  headers:
+    RetryAfter:
+      description: Seconds or an HTTP-date after which the request may be retried.
+      schema:
+        oneOf:
+          - type: integer
+          - type: string
+  responses:
+    Unauthorized:
+      description: Unauthenticated
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ValidationFailed:
+      description: Validation failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TooManyRequests:
+      description: Too many requests
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      description: Error payload; either `message` or `detail` may be present.
+      properties:
+        message:
+          type: string
+        detail:
+          type: string
+    VacancyPreview:
+      type: object
+      required: [id, title, employer, min_salary, employment_types, workplaces, status]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        employer:
+          type: object
+          required: [employer_id, employer_title]
+          properties:
+            employer_id:
+              type: string
+            employer_title:
+              type: string
+        min_salary:
+          type: integer
+        max_salary:
+          type: [integer, 'null']
+        researcher_location_ids:
+          type: array
+          description: Ids of the researcher's desired Locations.
+          items:
+            type: integer
+        employment_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmploymentType'
+        workplaces:
+          type: array
+          items:
+            $ref: '#/components/schemas/Workplace'
+        status:
+          type: string
+          enum: [open, closed]
+    Vacancy:
+      allOf:
+        - $ref: '#/components/schemas/VacancyPreview'
+        - type: object
+          required: [requirements, created_at, updated_at, version]
+          properties:
+            requirements:
+              type: array
+              description: Requirements of the vacancy.
+              items:
+                $ref: '#/components/schemas/Requirement'
+            interviewers:
+              type: array
+              description: Interviewers of the vacancy's employer.
+              items:
+                $ref: '#/components/schemas/Interviewer'
+            vacancy_sources:
+              type: array
+              description: Sources this vacancy was imported from.
+              items:
+                $ref: '#/components/schemas/Source'
+            closed_at:
+              type: [string, 'null']
+              format: date-time
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+            version:
+              type: integer
+    Source:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+        external_url:
+          type: string
+        title:
+          type: string
+        posted_at:
+          type: string
+          format: date-time
+        contents:
+          type: array
+          description: Descriptions of the source.
+          items:
+            $ref: '#/components/schemas/Content'
+    Content:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [description]
+        value:
+          type: string
+    Contact:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [website, profile_urls, phone, email]
+        value:
+          type: string
+    Requirement:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+    Interviewer:
+      type: object
+      required: [id, full_name]
+      properties:
+        id:
+          type: string
+        full_name:
+          type: string
+        position:
+          type: [string, 'null']
+        contacts:
+          type: array
+          description: Interviewer contacts.
+          items:
+            $ref: '#/components/schemas/Contact'
+        avatar_url:
+          type: [string, 'null']
+          description: URL/path to the interviewer photo (server path now, S3 later)
+    Job:
+      type: object
+      required: [id, title, category]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        category:
+          type: string
+        sub_category:
+          type: [string, 'null']
+          description: Sub-category of the job; null when not set
+        parent_job_id:
+          type: [string, 'null']
+          description: ID of the parent job; null for a root job
+        parent_job_title:
+          type: [string, 'null']
+          description: Title of the parent job; null for a root job
+    Location:
+      type: object
+      required: [id, name, type]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        iso_name:
+          type: [string, 'null']
+        parent_id:
+          type: [integer, 'null']
+        type:
+          type: string
+          enum: [country, city, unification-of-countries, region]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    Workplace:
+      type: string
+      description: Workplace arrangement
+      enum: [remote, on-site, hybrid]
+    EmploymentType:
+      type: string
+      description: Employment type
+      enum: [part-time, contract, internship, full-time, volunteer]
