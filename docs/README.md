@@ -33,8 +33,8 @@ repository concerns this service only.
 | [Database Schema](./domain/erd.md) | ERD of the 13 tables, aggregate mapping and storage decisions |
 | [Event Storming](./event-storming/vacancy-market.md) | Commands, events and integration messages of the context |
 | [OpenAPI](./api/vacancies-market/openapi.yaml) | REST contract of the read API |
-| [C4 diagrams](./c4/) | Component diagram of the service ([index](./c4/README.md)) |
-| [ADR](./adr/) | Architectural decisions (outbox, event versioning, idempotency, ACL, aggregate design) |
+| [C4 diagrams](./c4/README.md) | Component diagram of the service, rendered to SVG and PNG |
+| [ADR](./adr/README.md) | Architectural decisions (outbox, event versioning, idempotency, ACL, aggregate design) |
 
 ## Documentation as Code
 
