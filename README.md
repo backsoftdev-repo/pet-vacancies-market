@@ -11,6 +11,10 @@ vacancies, interviewers, jobs, requirements and locations, and publishes
 catalogue changes to the other services of the platform. New and changed
 records arrive from a separate parsing service, which is out of scope here.
 
+Documentation: [docs/](docs/README.md) · [documentation site](https://backsoftdev-repo.github.io/pet-vacancies-market/)
+
+![Component diagram of the service](docs/c4/components-vacancies-market.svg)
+
 ## Stack
 
 | Concern         | Choice                                    |

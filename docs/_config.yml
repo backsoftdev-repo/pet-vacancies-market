@@ -1,0 +1,5 @@
+title: Vacancies Market
+description: Read API of a vacancy catalogue — architecture, ADRs and API contract
+theme: jekyll-theme-cayman
+baseurl: /pet-vacancies-market
+show_downloads: false
